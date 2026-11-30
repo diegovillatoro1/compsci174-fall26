@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OLA's Class Showcase Wall</title>
+  <title>Diego's Class Showcase Wall</title>
 
   <!-- =====================================================================
        STYLE (CSS) — this controls how everything LOOKS.
@@ -18,6 +18,21 @@
       --accent: #c2410c;      /* buttons & links   */
       --radius: 14px;         /* roundness of corners */
       --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --field: #ffffff;       /* input background  */
+      --line: #d6d0c7;        /* input borders     */
+      --chip: #f1ebe3;        /* "kind" tag background */
+    }
+
+    /* Dark mode: same names, darker colors */
+    body.dark {
+      --bg: #17161a;
+      --card: #232127;
+      --ink: #eeeae4;
+      --muted: #a39d95;
+      --accent: #fb923c;
+      --field: #2c2a31;
+      --line: #45414b;
+      --chip: #33303a;
     }
 
     * { box-sizing: border-box; }
@@ -64,10 +79,11 @@
     input, select, textarea {
       width: 100%;
       padding: .55rem .65rem;
-      border: 1px solid #d6d0c7;
+      border: 1px solid var(--line);
       border-radius: 8px;
       font: inherit;
-      background: #fff;
+      background: var(--field);
+      color: var(--ink);
     }
     textarea { min-height: 110px; resize: vertical; }
 
@@ -110,7 +126,7 @@
       font-weight: 700;
       padding: .15rem .55rem;
       border-radius: 999px;
-      background: #f1ebe3;
+      background: var(--chip);
       color: var(--muted);
     }
     .post h3 { margin: 0; font-size: 1.1rem; }
@@ -133,6 +149,22 @@
       padding: .2rem .7rem;
     }
     .empty { color: var(--muted); text-align: center; grid-column: 1 / -1; }
+
+    /* ---------- Toolbar above the wall ---------- */
+    .wall-area { display: flex; flex-direction: column; gap: 1rem; }
+    #toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      align-items: center;
+      background: var(--card);
+      padding: .75rem 1rem;
+      border-radius: var(--radius);
+      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+    #toolbar label { display: inline; margin: 0 .35rem 0 0; }
+    #toolbar select { width: auto; }
+    #theme-toggle { margin-left: auto; }
   </style>
 </head>
 <body>
@@ -142,7 +174,7 @@
        ===================================================================== -->
   <header>
     <!-- TRY: make this your own title -->
-    <h1>OLA's Class Showcase Wall</h1>
+    <h1>Diego's Class Showcase Wall</h1>
     <p>Stories, songs, images and data sites made this semester.</p>
   </header>
 
@@ -177,9 +209,33 @@
       <div id="status"></div>
     </form>
 
-    <section id="wall">
-      <p class="empty">Loading…</p>
-    </section>
+    <div class="wall-area">
+      <div id="toolbar">
+        <span>
+          <label for="filter-kind">Show</label>
+          <select id="filter-kind">
+            <option value="all">All kinds</option>
+            <option value="story">Stories</option>
+            <option value="song">Songs / videos</option>
+            <option value="image">Images</option>
+            <option value="data">Data websites</option>
+            <option value="other">Other</option>
+          </select>
+        </span>
+        <span>
+          <label for="sort-by">Sort</label>
+          <select id="sort-by">
+            <option value="newest">Newest first</option>
+            <option value="likes">Most liked</option>
+          </select>
+        </span>
+        <button type="button" id="theme-toggle">🌙 Dark mode</button>
+      </div>
+
+      <section id="wall">
+        <p class="empty">Loading…</p>
+      </section>
+    </div>
   </main>
 
   <!-- =====================================================================
@@ -285,15 +341,38 @@
       return card;
     }
 
-    // Redraw the whole wall, newest first.
-    // TRY: sort by likes instead, or filter by kind.
+    // ---------- Filter, sort, dark mode ----------
+    const filterEl = document.getElementById("filter-kind");
+    const sortEl = document.getElementById("sort-by");
+    const themeBtn = document.getElementById("theme-toggle");
+
+    filterEl.addEventListener("change", () => drawWall());
+    sortEl.addEventListener("change", () => drawWall());
+
+    function setDark(on) {
+      document.body.classList.toggle("dark", on);
+      themeBtn.textContent = on ? "☀️ Light mode" : "🌙 Dark mode";
+      try { localStorage.setItem("wall-dark", on ? "1" : "0"); } catch {}
+    }
+    themeBtn.addEventListener("click", () => setDark(!document.body.classList.contains("dark")));
+    try { if (localStorage.getItem("wall-dark") === "1") setDark(true); } catch {}
+
+    // Redraw the whole wall using the chosen filter and sort.
     function drawWall() {
-      const sorted = [...posts.values()].sort(
-        (a, b) => new Date(b.created_at) - new Date(a.created_at)
-      );
+      const kind = filterEl.value;
+      const sorted = [...posts.values()]
+        .filter((p) => kind === "all" || p.kind === kind)
+        .sort((a, b) =>
+          sortEl.value === "likes"
+            ? (b.likes - a.likes) || (new Date(b.created_at) - new Date(a.created_at))
+            : new Date(b.created_at) - new Date(a.created_at)
+        );
       wall.replaceChildren();
       if (sorted.length === 0) {
-        wall.innerHTML = '<p class="empty">No posts yet. Be the first!</p>';
+        const msg = document.createElement("p");
+        msg.className = "empty";
+        msg.textContent = posts.size === 0 ? "No posts yet. Be the first!" : "No posts of this kind yet.";
+        wall.append(msg);
         return;
       }
       for (const post of sorted) wall.append(renderPost(post));
