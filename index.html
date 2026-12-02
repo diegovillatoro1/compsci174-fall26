@@ -242,10 +242,27 @@
     #toolbar select { width: auto; }
     #theme-toggle { margin-left: auto; }
 
+    /* Small course acknowledgement at the very top */
+    .ack {
+      background: var(--navy);
+      color: #aeb9d6;
+      font-size: .68rem;
+      text-align: center;
+      padding: .35rem 1rem;
+    }
+    .ack a { color: #c9d3ea; text-decoration: underline; }
+    .ack a:hover { color: #fff; }
+
     .site-footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 1rem 2rem; }
   </style>
 </head>
 <body>
+
+  <!-- Course acknowledgement -->
+  <div class="ack">
+    This web page created in partial fulfillment of the Constellation course Compsci 174CN:
+    <a href="https://courses.cs.duke.edu/current/compsci174cn/" target="_blank" rel="noopener noreferrer">https://courses.cs.duke.edu/current/compsci174cn/</a>
+  </div>
 
   <!-- =====================================================================
        STRUCTURE (HTML) — this is WHAT is on the page.
